@@ -32,7 +32,7 @@ if ! "${PROOT:-bin/proot}" --version >/dev/null 2>&1; then
 fi
 if [ ! -x rootfs/bin/bash ]; then
   if [ ! -f rootfs.tar.gz ]; then
-    echo "STATUS: 0 Bundled Debian rootfs missing from APK. Reinstall the app."
+    echo "STATUS: 0 Debian not extracted yet. Close this terminal, reopen it, then tap Install environment again."
     exit 1
   fi
   echo "STATUS: 15 Verifying bundled Debian..."
@@ -40,7 +40,10 @@ if [ ! -x rootfs/bin/bash ]; then
   if command -v sha256sum >/dev/null 2>&1; then
     ACTUAL=$(sha256sum rootfs.tar.gz | cut -d' ' -f1)
     if [ "$ACTUAL" != "$EXPECTED" ]; then
-      echo "STATUS: 0 Debian checksum mismatch. Reinstall the app."
+      # Stale/partial file from an earlier failed install. Delete it so
+      # reopening the terminal extracts a fresh bundled copy.
+      rm -f rootfs.tar.gz
+      echo "STATUS: 0 Old partial Debian removed. Close this terminal, reopen it, then tap Install environment again."
       exit 1
     fi
   fi
@@ -50,6 +53,10 @@ if [ ! -x rootfs/bin/bash ]; then
   rm -f rootfs.tar.gz
 fi
 echo "nameserver 8.8.8.8" > rootfs/etc/resolv.conf
+if [ -x rootfs/opt/bbot-venv/bin/bbot ] && [ -x rootfs/usr/bin/node ]; then
+  echo "STATUS: 100 Done. Python, Node and BBOT were bundled. Tap Start BBOT server."
+  exit 0
+fi
 echo "STATUS: 50 Installing Python, Node and BBOT (longest part, keep app open)..."
 ( while true; do echo "STATUS: 50 Still installing... $(date +%H:%M:%S)"; sleep 20; done ) & HB=$!
 debian "apt-get update && apt-get install -y python3 python3-pip python3-venv nodejs curl ca-certificates && python3 -m venv /opt/bbot-venv && /opt/bbot-venv/bin/pip install --upgrade pip && /opt/bbot-venv/bin/pip install bbot && /opt/bbot-venv/bin/bbot --version && node --version"
