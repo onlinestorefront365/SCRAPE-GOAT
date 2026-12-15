@@ -7,7 +7,7 @@ or on which you hold the owner's explicit written permission to crawl.**
   stalk, identify, or build dossiers on people or organizations, or to collect
   personal data about anyone.
 - **Not licensed for that purpose.** No license is granted for any such use;
-  it is done without the author's permission.
+  it is done without the author's permission (see [LICENSE](LICENSE)).
 - **No scraping of third-party sites** you do not control, including to
   bypass access controls, paywalls, logins, `robots.txt`, or rate limits.
 - You are solely responsible for compliance with all applicable laws
