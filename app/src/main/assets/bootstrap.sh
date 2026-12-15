@@ -51,8 +51,14 @@ if [ ! -x rootfs/bin/bash ]; then
   fi
   echo "STATUS: 35 Unpacking Debian (bundled, no download)..."
   rm -rf rootfs; mkdir -p rootfs
-  tar -xzf rootfs.tar.gz -C rootfs
+  if ! tar -xzf rootfs.tar.gz -C rootfs; then
+    # Stale/old archive: discard it so a reopen pulls a fresh copy from the app.
+    rm -rf rootfs rootfs.tar.gz
+    echo "STATUS: 0 Unpack failed. Close this terminal, reopen it, then tap Install environment again."
+    exit 1
+  fi
   rm -f rootfs.tar.gz
+  mkdir -p rootfs/dev rootfs/proc rootfs/sys rootfs/tmp
 fi
 echo "nameserver 8.8.8.8" > rootfs/etc/resolv.conf
 if [ -x rootfs/opt/bbot-venv/bin/bbot ] && [ -x rootfs/usr/bin/node ]; then
