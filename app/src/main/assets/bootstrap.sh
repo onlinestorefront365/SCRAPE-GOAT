@@ -37,7 +37,9 @@ if [ ! -x rootfs/bin/bash ]; then
   fi
   echo "STATUS: 15 Verifying bundled Debian..."
   EXPECTED=7f1aa0b5c351d0542b2066749ed47608e5873bcdd1fd14f4df6f0a05cac02f8e
-  if command -v sha256sum >/dev/null 2>&1; then
+  SZ=$(wc -c < rootfs.tar.gz)
+  # Preloaded (Python/Node/BBOT) rootfs is >50MB and built by CI; only the plain Debian is hash-pinned.
+  if [ "$SZ" -lt 50000000 ] && command -v sha256sum >/dev/null 2>&1; then
     ACTUAL=$(sha256sum rootfs.tar.gz | cut -d' ' -f1)
     if [ "$ACTUAL" != "$EXPECTED" ]; then
       # Stale/partial file from an earlier failed install. Delete it so
