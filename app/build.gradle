@@ -5,7 +5,8 @@ android {
     defaultConfig { applicationId 'com.joe.bbotgui'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = '17' }
-    packaging { jniLibs { useLegacyPackaging = true } }
+    packaging { jniLibs { useLegacyPackaging = true }; resources { } }
+    androidResources { noCompress += ['tar.gz'] }
 }
 dependencies { implementation 'androidx.core:core-ktx:1.13.1' }
 
@@ -21,3 +22,24 @@ tasks.register('fetchProot') {
     }
 }
 preBuild.dependsOn('fetchProot')
+
+// Bundle Debian Bookworm ARM64 rootfs in the APK: no separate download on
+// the phone. Pinned SHA-256; build fails if the artifact changes.
+tasks.register('fetchRootfs') {
+    def out = layout.projectDirectory.file('src/main/assets/rootfs.tar.gz').asFile
+    def expected = '7f1aa0b5c351d0542b2066749ed47608e5873bcdd1fd14f4df6f0a05cac02f8e'
+    outputs.file(out)
+    doLast {
+        out.parentFile.mkdirs()
+        if (!out.exists()) {
+            new URL('https://github.com/debuerreotype/docker-debian-artifacts/raw/refs/heads/dist-arm64v8/bookworm/slim/oci/blobs/rootfs.tar.gz')
+                .withInputStream { i -> out.withOutputStream { o -> o << i } }
+        }
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        out.withInputStream { i -> byte[] buf = new byte[8192]; int n; while ((n = i.read(buf)) > 0) digest.update(buf, 0, n) }
+        def actual = digest.digest().encodeHex().toString()
+        if (actual != expected) throw new GradleException("rootfs.tar.gz SHA-256 mismatch: $actual")
+        println "rootfs.tar.gz verified: $actual"
+    }
+}
+preBuild.dependsOn('fetchRootfs')
