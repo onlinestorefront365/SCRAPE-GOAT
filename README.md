@@ -10,6 +10,8 @@ Crawl **your own** website, then either:
 > licensed** for surveillance, monitoring, profiling, or data harvesting.
 > See [DISCLAIMER.md](DISCLAIMER.md).
 
+**Status:** ongoing project. Its direction is currently unknown and may change at any time, including its scope, terms and name.
+
 Requires Node.js 18+. No dependencies.
 
 ## Command line
