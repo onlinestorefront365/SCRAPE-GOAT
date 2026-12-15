@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # First-run installer: proot + Debian + Python/Node/BBOT inside this app.
 set -e
-trap 'echo "STATUS: 0 Install FAILED at line $LINENO. Screenshot the last lines and send them."' ERR 2>/dev/null || true
+trap '[ -n "$HB" ] && kill $HB 2>/dev/null; echo "STATUS: 0 Install FAILED at line $LINENO. Screenshot the last lines and send them."' ERR 2>/dev/null || true
 cd "$HOME"
 mkdir -p bin rootfs
 # Wrappers first, so Start BBOT server always exists and can report status.
@@ -15,7 +15,7 @@ exec "$HOME/bin/debian" "/opt/bbot-venv/bin/bbot $*"
 WRAP
 cat > bin/bbot-server << 'WRAP'
 #!/system/bin/sh
-if [ ! -x "$HOME/rootfs/usr/bin/node" ] && [ ! -x "$HOME/rootfs/bin/node" ]; then
+if [ ! -e "$HOME/rootfs/usr/bin/node" ] && [ ! -e "$HOME/rootfs/bin/node" ]; then
   echo "STATUS: 0 Environment not installed yet. Tap Install environment and wait for Done."
   exit 1
 fi
@@ -30,7 +30,7 @@ if ! "${PROOT:-bin/proot}" --version >/dev/null 2>&1; then
   chmod +x bin/proot
   "${PROOT:-bin/proot}" --version
 fi
-if [ ! -x rootfs/bin/bash ]; then
+if [ ! -e rootfs/bin/bash ]; then
   if [ ! -f rootfs.tar.gz ]; then
     echo "STATUS: 0 Debian not extracted yet. Close this terminal, reopen it, then tap Install environment again."
     exit 1
@@ -51,11 +51,17 @@ if [ ! -x rootfs/bin/bash ]; then
   fi
   echo "STATUS: 35 Unpacking Debian (bundled, no download)..."
   rm -rf rootfs; mkdir -p rootfs
-  tar -xzf rootfs.tar.gz -C rootfs
+  if ! tar -xzf rootfs.tar.gz -C rootfs; then
+    # Stale/old archive: discard it so a reopen pulls a fresh copy from the app.
+    rm -rf rootfs rootfs.tar.gz
+    echo "STATUS: 0 Unpack failed. Close this terminal, reopen it, then tap Install environment again."
+    exit 1
+  fi
   rm -f rootfs.tar.gz
+  mkdir -p rootfs/dev rootfs/proc rootfs/sys rootfs/tmp
 fi
 echo "nameserver 8.8.8.8" > rootfs/etc/resolv.conf
-if [ -x rootfs/opt/bbot-venv/bin/bbot ] && [ -x rootfs/usr/bin/node ]; then
+if [ -e rootfs/opt/bbot-venv/bin/bbot ] && [ -e rootfs/usr/bin/node ]; then
   echo "STATUS: 100 Done. Python, Node and BBOT were bundled. Tap Start BBOT server."
   exit 0
 fi
