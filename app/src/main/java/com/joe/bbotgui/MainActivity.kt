@@ -41,9 +41,14 @@ class MainActivity : Activity() {
                     .openConnection()
                 conn.setRequestProperty("Accept", "application/vnd.github+json")
                 val json = JSONObject(conn.getInputStream().bufferedReader().readText())
-                val tag = json.optString("tag_name").removePrefix("v")
-                val current = packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
-                if (tag.isEmpty() || !isNewer(tag, current)) return@thread
+                val tag = json.optString("tag_name")
+                val info = packageManager.getPackageInfo(packageName, 0)
+                // CI tags releases "build-N" and bakes N into versionCode.
+                val remoteBuild = Regex("^build-(\\d+)$").find(tag)?.groupValues?.get(1)?.toLongOrNull()
+                    ?: return@thread
+                val currentBuild = info.longVersionCode
+                if (remoteBuild <= currentBuild) return@thread
+                val current = "build $currentBuild"
                 val assets = json.optJSONArray("assets") ?: return@thread
                 var apkUrl = ""
                 for (i in 0 until assets.length()) {

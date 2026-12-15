@@ -54,6 +54,8 @@ class TerminalActivity : Activity() {
         startServer.setOnClickListener { send("bbot-server") }
     }
 
+    private var rootfsError: String? = null
+
     private fun startShell() {
         val home = filesDir
         // Extract bootstrap script + server files from assets on first launch.
@@ -68,6 +70,7 @@ class TerminalActivity : Activity() {
                 assets.open("rootfs.tar.gz").use { i -> rootfsTar.outputStream().use { o -> i.copyTo(o) } }
             } catch (e: Exception) {
                 rootfsTar.delete()
+                rootfsError = "Could not unpack bundled Debian from the APK: ${e.javaClass.simpleName}: ${e.message}"
             }
         }
         val pb = ProcessBuilder("/system/bin/sh")
@@ -89,6 +92,7 @@ class TerminalActivity : Activity() {
                 }
             }
         }
+        rootfsError?.let { output.append("ERROR: $it\n") }
         send("echo BBOT terminal. Tap Install environment once, then Start BBOT server.")
     }
 
