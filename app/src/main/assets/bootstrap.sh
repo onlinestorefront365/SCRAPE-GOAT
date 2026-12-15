@@ -7,7 +7,7 @@ mkdir -p bin rootfs
 # Wrappers first, so Start BBOT server always exists and can report status.
 cat > bin/debian << 'WRAP'
 #!/system/bin/sh
-exec "${PROOT:-$HOME/bin/proot}" -0 -r "$HOME/rootfs" -b /dev -b /proc -b /sys -b "$HOME:/root/host" -w /root /bin/bash -lc "$*"
+exec "${PROOT:-$HOME/bin/proot}" -0 -r "$HOME/rootfs" -b /dev -b /proc -b /sys -b "$HOME:/root/host" -w /root /bin/bash -lc "export PATH=/opt/bbot-venv/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; $*"
 WRAP
 cat > bin/bbot << 'WRAP'
 #!/system/bin/sh
@@ -19,6 +19,7 @@ if [ ! -e "$HOME/rootfs/usr/bin/node" ] && [ ! -e "$HOME/rootfs/bin/node" ]; the
   echo "STATUS: 0 Environment not installed yet. Tap Install environment and wait for Done."
   exit 1
 fi
+echo "BBOT server starting (first start can take about 30 seconds)..."
 exec "$HOME/bin/debian" "cd /root/host && node server.js"
 WRAP
 chmod +x bin/debian bin/bbot bin/bbot-server

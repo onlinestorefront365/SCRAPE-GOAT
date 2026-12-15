@@ -16,7 +16,8 @@ const csv = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
 const safe = s => /^[A-Za-z0-9._:\/-]+$/.test(s);
 let current = null;
 
-const page = fs.readFileSync(path.join(__dirname, 'bbot_gui.html'), 'utf8')
+const pageFile = ['bbot_gui.html', 'index.html'].map(f => path.join(__dirname, f)).find(f => fs.existsSync(f));
+const page = fs.readFileSync(pageFile, 'utf8')
   .replace('<button onclick="build()">Build command</button>',
            '<button onclick="build()">Build command</button><button onclick="run()">Start scan</button><button onclick="stop()">Stop</button>')
   .replace('</script>', `
