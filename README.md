@@ -1,4 +1,4 @@
-# Parsnip
+# Scrape-Goat
 
 Crawl **your own** website, then either:
 
