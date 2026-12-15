@@ -1,18 +1,43 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BBOT Scanner</title>
-<style>body{font-family:system-ui;background:#111;color:#eee;max-width:760px;margin:24px auto;padding:16px}label{display:block;margin:14px 0 4px}input{width:100%;padding:10px;box-sizing:border-box}button{padding:12px 18px;margin:16px 8px 0 0;font-weight:700}pre{background:#000;color:#7f7;padding:14px;white-space:pre-wrap;word-break:break-all}</style></head>
+<title>BBOT Autonomous Scanner</title>
+<style>
+body{font-family:system-ui;background:#1b1b1b;color:#eee;max-width:760px;margin:0 auto;padding:16px 16px 64px}
+h1{text-align:center;font-size:26px;margin:14px 0}
+fieldset{border:1px solid #555;border-radius:8px;padding:14px;margin:14px 0}
+legend{padding:0 8px;font-weight:700}
+label{display:block;margin:12px 0 4px}
+input{width:100%;padding:11px;box-sizing:border-box;border-radius:6px;border:1px solid #555;background:#2a2a2a;color:#eee;font-size:16px}
+button{padding:13px 18px;margin:14px 8px 0 0;font-weight:700;border:0;border-radius:8px;font-size:16px}
+#startBtn{background:#2E8B57;color:#fff;flex:1}
+#stopBtn{background:#DC143C;color:#fff;flex:1}
+#stopBtn:disabled,#startBtn:disabled{opacity:.45}
+.btnrow{display:flex;gap:8px}
+#progressWrap{height:22px;background:#333;border-radius:6px;overflow:hidden;margin:14px 0;position:relative}
+#progressBar{height:100%;width:0;background:#2E8B57;transition:width .4s}
+#progressBar.busy{width:40%;animation:slide 1.2s infinite alternate ease-in-out}
+@keyframes slide{from{margin-left:0}to{margin-left:60%}}
+#progressText{position:absolute;inset:0;text-align:center;font-size:13px;line-height:22px;color:#fff}
+pre{background:#000;color:#7f7;padding:14px;white-space:pre-wrap;word-break:break-all;border-radius:8px;min-height:180px;font-family:monospace}
+#statusbar{position:fixed;left:0;right:0;bottom:0;background:#111;border-top:1px solid #444;padding:10px 16px;color:#ccc}
+.small{color:#aaa;font-size:14px}
+</style></head>
 <body><div id="server-status" style="padding:12px;border-radius:8px;background:#442;color:#fff;font-weight:700">Server: checking...</div>
 <p><b>Easy steps:</b> 1) Menu &rarr; Terminal &rarr; Install environment (first time only, wait for Done). 2) Start BBOT server. 3) Come back here — this bar turns green when ready. 4) Enter a target and tap Start scan.</p>
-<h1>BBOT Scanner</h1>
-<p>Native app shell. Scans run on the Node/BBOT server — Termux on this phone, or a computer on your network. Start that server first, then tap Start scan.</p>
+<h1>BBOT Deep Data Scraper</h1>
+<p class=small>Scans run in this app's built-in environment. First time: menu &rarr; Terminal &rarr; Install environment, then Start BBOT server.</p><fieldset><legend>Configuration</legend>
 <label>Server</label><input id="server" value="http://127.0.0.1:8787">
 <label>Targets (comma-separated)</label><input id="targets" placeholder="example.com, example.org">
 <label>Modules</label><input id="modules" value="http,dnsbrute">
 <label>Presets</label><input id="presets" value="subdomain-enum">
 <label>Scan name</label><input id="scan">
-<button onclick="run()">Start scan</button><button onclick="stopScan()">Stop</button><button onclick="build()">Build command</button>
-<pre id="out"></pre>
+</fieldset>
+<div class="btnrow"><button id="startBtn" onclick="run()">Start Scan</button><button id="stopBtn" onclick="stopScan()" disabled>Stop</button></div>
+<div id="progressWrap"><div id="progressBar"></div><div id="progressText">Ready</div></div>
+<fieldset><legend>Live Console</legend><pre id="out"></pre>
+<button onclick="copyOut()">Copy console</button><button onclick="document.getElementById('out').textContent='';setStatus('Ready')">Clear</button>
+</fieldset>
+<div id="statusbar">Ready</div>
 <script>
 const $=id=>document.getElementById(id);
 $('scan').value='results_'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'').replace(/(\d{8})(\d{4})/,'$1_$2');
@@ -32,20 +57,28 @@ function build(){
  $('out').textContent=cmd.join(' ')+'\n\nResults: ~/.bbot/scans/'+(n||'<scan>')+'/';
  return true;
 }
+let scanTimer=null,scanStart=0;
+function setStatus(t){document.getElementById('statusbar').textContent=t}
+function setProgress(pct,text,busy){const b=document.getElementById('progressBar');b.className=busy?'busy':'';b.id='progressBar';if(!busy)b.style.width=pct+'%';document.getElementById('progressText').textContent=text}
+function copyOut(){navigator.clipboard&&navigator.clipboard.writeText($('out').textContent);setStatus('Console copied')}
 async function run(){
  if(!build())return;
  try{localStorage.setItem('bbotServer',server())}catch(e){}
  const body={targets:csv($('targets').value),modules:csv($('modules').value),presets:csv($('presets').value),scan:$('scan').value.trim()};
+ $('startBtn').disabled=true;$('stopBtn').disabled=false;setProgress(0,'Scanning...',true);setStatus('Scanning...');
+ scanStart=Date.now();scanTimer=setInterval(()=>{const s2=Math.floor((Date.now()-scanStart)/1000);document.getElementById('progressText').textContent='Scanning... '+Math.floor(s2/60)+':'+String(s2%60).padStart(2,'0')},1000);
  $('out').textContent='Connecting to '+server()+' ...\n';
  try{
   const r=await fetch(server()+'/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const reader=r.body.getReader(),dec=new TextDecoder();$('out').textContent='';
   while(true){const{done,value}=await reader.read();if(done)break;$('out').textContent+=dec.decode(value);window.scrollTo(0,document.body.scrollHeight)}
- }catch(e){
+  setProgress(100,'Scan complete',false);setStatus('Scan Complete! Results saved in ~/.bbot/scans/'+($('scan').value.trim()||'<scan>')+'/');
+ }catch(e){ setProgress(0,'Scan failed',false);setStatus('Scan Failed');
   $('out').textContent='Could not reach the server at '+server()+'.\n\nStart it first: in Termux on this phone run the installer, then `node server.js`. If BBOT is on a computer, put that computer\'s address here instead of 127.0.0.1.';
  }
+ clearInterval(scanTimer);$('startBtn').disabled=false;$('stopBtn').disabled=true;
 }
-async function stopScan(){
+async function stopScan(){ setStatus('Stopping...');
  try{await fetch(server()+'/stop',{method:'POST'});$('out').textContent+='\nStop sent.\n'}
  catch(e){$('out').textContent='Could not reach the server at '+server()+'.'}
 }
