@@ -1,4 +1,4 @@
-# Disclaimer — read before use
+# Scrape-Goat — disclaimer, read before use
 
 **This software may only be used on websites, servers and files that you own,
 or on which you hold the owner's explicit written permission to crawl.**

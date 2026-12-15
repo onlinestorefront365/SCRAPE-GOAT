@@ -19,6 +19,9 @@ Requires Node.js 18+. No dependencies.
 ## Command line
 
 ```sh
+# optional: install the `scrape-goat` command from this folder
+npm link
+
 node src/cli.js crawl https://your-site.example --i-own-this
 node src/cli.js search 'pricing "free trial" -legacy'
 node src/cli.js files pdf,docx

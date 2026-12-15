@@ -1,6 +1,6 @@
 'use strict';
 module.exports = `
-================================ DISCLAIMER ================================
+============================ SCRAPE-GOAT DISCLAIMER ===========================
 This tool is for crawling YOUR OWN websites and YOUR OWN files only.
  - Use it only on sites/servers you own or have explicit written permission
    to crawl.
