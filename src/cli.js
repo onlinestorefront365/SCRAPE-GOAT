@@ -38,7 +38,7 @@ async function confirmOwnership(host, flags) {
   return /^y(es)?$/i.test(ans.trim());
 }
 
-const HELP = `own-site-scraper — crawl YOUR OWN site, then search it.
+const HELP = `parsnip — crawl YOUR OWN site, then search it.
 
   crawl <url> [--i-own-this] [--max-pages 200] [--depth 5] [--delay 500] [--out file]
   search "<query>"  [--limit 10] [--data file]     full-text, Google-style

@@ -1,4 +1,4 @@
-# Own-Site Scraper
+# Parsnip
 
 Crawl **your own** website, then either:
 

@@ -2,7 +2,7 @@
 // Polite same-site crawler. Only follows links on the starting host,
 // obeys robots.txt, rate-limits itself, and identifies itself honestly.
 
-const UA = 'own-site-scraper/1.0 (owner-run crawler)';
+const UA = 'parsnip/1.0 (owner-run crawler)';
 const FILE_EXT = /\.([a-z0-9]{2,5})$/i;
 const HTML_EXT = new Set(['html', 'htm', 'php', 'asp', 'aspx', 'jsp', 'shtml']);
 
@@ -41,7 +41,7 @@ function parseRobots(txt) {
     const [k, ...v] = line.replace(/#.*/, '').split(':');
     if (!v.length) continue;
     const key = k.trim().toLowerCase(), val = v.join(':').trim();
-    if (key === 'user-agent') applies = val === '*' || /own-site-scraper/i.test(val);
+    if (key === 'user-agent') applies = val === '*' || /parsnip/i.test(val);
     else if (applies && key === 'disallow' && val) rules.push(val);
     else if (applies && key === 'crawl-delay') delay = Math.max(delay, Number(val) || 0);
   }
