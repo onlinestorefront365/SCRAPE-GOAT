@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BBOT Scanner</title>
+<style>body{font-family:system-ui;background:#111;color:#eee;max-width:760px;margin:24px auto;padding:16px}label{display:block;margin:14px 0 4px}input{width:100%;padding:10px;box-sizing:border-box}button{padding:12px 18px;margin:16px 8px 0 0;font-weight:700}pre{background:#000;color:#7f7;padding:14px;white-space:pre-wrap;word-break:break-all}</style></head>
+<body><h1>BBOT Scanner</h1>
+<p>Native app shell. Scans run on the Node/BBOT server — Termux on this phone, or a computer on your network. Start that server first, then tap Start scan.</p>
+<label>Server</label><input id="server" value="http://127.0.0.1:8787">
+<label>Targets (comma-separated)</label><input id="targets" placeholder="example.com, example.org">
+<label>Modules</label><input id="modules" value="http,dnsbrute">
+<label>Presets</label><input id="presets" value="subdomain-enum">
+<label>Scan name</label><input id="scan">
+<button onclick="run()">Start scan</button><button onclick="stopScan()">Stop</button><button onclick="build()">Build command</button>
+<pre id="out"></pre>
+<script>
+const $=id=>document.getElementById(id);
+$('scan').value='results_'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'').replace(/(\d{8})(\d{4})/,'$1_$2');
+try{const s=localStorage.getItem('bbotServer');if(s)$('server').value=s}catch(e){}
+const csv=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
+const q=s=>/^[A-Za-z0-9._:\/-]+$/.test(s)?s:"'"+s.replace(/'/g,"'\\''")+"'";
+const server=()=>$('server').value.trim().replace(/\/+$/,'');
+function build(){
+ const t=csv($('targets').value),m=csv($('modules').value),p=csv($('presets').value),n=$('scan').value.trim();
+ if(!t.length){$('out').textContent='Enter at least one target.';return false}
+ if(m.includes('httpx')){$('out').textContent='httpx is not a BBOT 3.1 module — use http.';return false}
+ if(m.includes('subdomain-enum')){$('out').textContent='subdomain-enum is a preset, not a module.';return false}
+ let cmd=['bbot','-t',...t.map(q)];
+ if(p.length)cmd.push('-p',...p.map(q));
+ if(m.length)cmd.push('-m',...m.map(q));
+ if(n)cmd.push('-n',q(n),'-om','json');
+ $('out').textContent=cmd.join(' ')+'\n\nResults: ~/.bbot/scans/'+(n||'<scan>')+'/';
+ return true;
+}
+async function run(){
+ if(!build())return;
+ try{localStorage.setItem('bbotServer',server())}catch(e){}
+ const body={targets:csv($('targets').value),modules:csv($('modules').value),presets:csv($('presets').value),scan:$('scan').value.trim()};
+ $('out').textContent='Connecting to '+server()+' ...\n';
+ try{
+  const r=await fetch(server()+'/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const reader=r.body.getReader(),dec=new TextDecoder();$('out').textContent='';
+  while(true){const{done,value}=await reader.read();if(done)break;$('out').textContent+=dec.decode(value);window.scrollTo(0,document.body.scrollHeight)}
+ }catch(e){
+  $('out').textContent='Could not reach the server at '+server()+'.\n\nStart it first: in Termux on this phone run the installer, then `node server.js`. If BBOT is on a computer, put that computer\'s address here instead of 127.0.0.1.';
+ }
+}
+async function stopScan(){
+ try{await fetch(server()+'/stop',{method:'POST'});$('out').textContent+='\nStop sent.\n'}
+ catch(e){$('out').textContent='Could not reach the server at '+server()+'.'}
+}
+build();
+</script></body></html>
