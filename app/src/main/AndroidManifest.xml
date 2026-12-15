@@ -9,7 +9,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-            <activity android:name=".TerminalActivity" android:exported="false" android:label="BBOT Terminal" />
     <provider android:name=".UpdateProvider" android:authorities="com.joe.bbotgui.fileprovider" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>

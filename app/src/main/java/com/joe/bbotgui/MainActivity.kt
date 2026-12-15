@@ -105,11 +105,10 @@ class MainActivity : Activity() {
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add("Terminal"); menu.add("Check for updates"); return true
+        menu.add("Check for updates"); return true
     }
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.title) {
-            "Terminal" -> startActivity(Intent(this, TerminalActivity::class.java))
             "Check for updates" -> { Toast.makeText(this, "Checking GitHub...", Toast.LENGTH_SHORT).show(); checkForUpdate() }
         }
         return super.onOptionsItemSelected(item)

@@ -23,10 +23,11 @@ pre{background:#000;color:#7f7;padding:14px;white-space:pre-wrap;word-break:brea
 .small{color:#aaa;font-size:14px}
 </style></head>
 <body><div id="server-status" style="padding:12px;border-radius:8px;background:#442;color:#fff;font-weight:700">Server: checking...</div>
-<p><b>Easy steps:</b> 1) Menu &rarr; Terminal &rarr; Install environment (first time only, wait for Done). 2) Start BBOT server. 3) Come back here — this bar turns green when ready. 4) Enter a target and tap Start scan.</p>
+<p><b>Setup:</b> BBOT runs on a computer or server you control, not on this phone. Enter its address below (e.g. your Tailscale IP: <code>http://100.x.x.x:8787</code>). This bar turns green when it's reachable.</p>
 <h1>BBOT Deep Data Scraper</h1>
-<p class=small>Scans run in this app's built-in environment. First time: menu &rarr; Terminal &rarr; Install environment, then Start BBOT server.</p><fieldset><legend>Configuration</legend>
-<label>Server</label><input id="server" value="http://127.0.0.1:8787">
+<fieldset><legend>Configuration</legend>
+<label>Server</label><input id="server" placeholder="http://&lt;your-server&gt;:8787">
+<label>Access token (from that server's BBOT_TOKEN)</label><input id="token" type="password">
 <label>Targets (comma-separated)</label><input id="targets" placeholder="example.com, example.org">
 <label>Modules</label><input id="modules" value="http,dnsbrute">
 <label>Presets</label><input id="presets" value="subdomain-enum">
@@ -41,7 +42,9 @@ pre{background:#000;color:#7f7;padding:14px;white-space:pre-wrap;word-break:brea
 <script>
 const $=id=>document.getElementById(id);
 $('scan').value='results_'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'').replace(/(\d{8})(\d{4})/,'$1_$2');
-try{const s=localStorage.getItem('bbotServer');if(s)$('server').value=s}catch(e){}
+try{const s=localStorage.getItem('bbotServer');if(s)$('server').value=s;const tk=localStorage.getItem('bbotToken');if(tk)$('token').value=tk}catch(e){}
+if(!$('server').value)$('server').focus();
+const hdrs=()=>({'Content-Type':'application/json','X-BBOT-Token':$('token').value.trim()});
 const csv=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
 const q=s=>/^[A-Za-z0-9._:\/-]+$/.test(s)?s:"'"+s.replace(/'/g,"'\\''")+"'";
 const server=()=>$('server').value.trim().replace(/\/+$/,'');
@@ -63,32 +66,33 @@ function setProgress(pct,text,busy){const b=document.getElementById('progressBar
 function copyOut(){navigator.clipboard&&navigator.clipboard.writeText($('out').textContent);setStatus('Console copied')}
 async function run(){
  if(!build())return;
- try{localStorage.setItem('bbotServer',server())}catch(e){}
+ try{localStorage.setItem('bbotServer',server());localStorage.setItem('bbotToken',$('token').value.trim())}catch(e){}
  const body={targets:csv($('targets').value),modules:csv($('modules').value),presets:csv($('presets').value),scan:$('scan').value.trim()};
  $('startBtn').disabled=true;$('stopBtn').disabled=false;setProgress(0,'Scanning...',true);setStatus('Scanning...');
  scanStart=Date.now();scanTimer=setInterval(()=>{const s2=Math.floor((Date.now()-scanStart)/1000);document.getElementById('progressText').textContent='Scanning... '+Math.floor(s2/60)+':'+String(s2%60).padStart(2,'0')},1000);
  $('out').textContent='Connecting to '+server()+' ...\n';
  try{
-  const r=await fetch(server()+'/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const r=await fetch(server()+'/scan',{method:'POST',headers:hdrs(),body:JSON.stringify(body)});
   const reader=r.body.getReader(),dec=new TextDecoder();$('out').textContent='';
   while(true){const{done,value}=await reader.read();if(done)break;$('out').textContent+=dec.decode(value);window.scrollTo(0,document.body.scrollHeight)}
   setProgress(100,'Scan complete',false);setStatus('Scan Complete! Results saved in ~/.bbot/scans/'+($('scan').value.trim()||'<scan>')+'/');
  }catch(e){ setProgress(0,'Scan failed',false);setStatus('Scan Failed');
-  $('out').textContent='Could not reach the server at '+server()+'.\n\nStart it first: in Termux on this phone run the installer, then `node server.js`. If BBOT is on a computer, put that computer\'s address here instead of 127.0.0.1.';
+  $('out').textContent='Could not reach the server at '+server()+'.\n\nMake sure BBOT\'s server.js is running there and this phone can reach that address (same network, or a VPN like Tailscale).';
  }
  clearInterval(scanTimer);$('startBtn').disabled=false;$('stopBtn').disabled=true;
 }
 async function stopScan(){ setStatus('Stopping...');
- try{await fetch(server()+'/stop',{method:'POST'});$('out').textContent+='\nStop sent.\n'}
+ try{await fetch(server()+'/stop',{method:'POST',headers:hdrs()});$('out').textContent+='\nStop sent.\n'}
  catch(e){$('out').textContent='Could not reach the server at '+server()+'.'}
 }
 build();
 
 async function checkServer(){
   const el=document.getElementById('server-status');
-  const base=(document.getElementById('server')?.value||'http://127.0.0.1:8787').replace(/\/$/,'');
+  const base=(document.getElementById('server')?.value||'').replace(/\/$/,'');
+  if(!base){el.style.background='#442';el.textContent='Server: enter your server address above';return;}
   try{ const r=await fetch(base+'/'); if(r.ok){el.style.background='#264';el.textContent='Server: READY — you can scan';return;} throw 0; }
-  catch(e){ el.style.background='#442'; el.textContent='Server: not running yet — Terminal \u2192 Install environment, then Start BBOT server'; }
+  catch(e){ el.style.background='#442'; el.textContent='Server: not reachable at '+base; }
 }
 setInterval(checkServer,3000); checkServer();
 </script></body></html>

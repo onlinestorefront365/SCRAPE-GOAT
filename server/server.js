@@ -12,6 +12,14 @@ const PORT = 8787;
 // e.g. BBOT on a computer and the native app on your phone reaching it —
 // anyone who can reach this port can run scans.
 const HOST = process.env.HOST || '127.0.0.1';
+// Required whenever HOST isn't localhost: anyone who can reach this port
+// without it could run scans from your machine. Generate one yourself,
+// e.g.: node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+const TOKEN = process.env.BBOT_TOKEN || '';
+if (HOST !== '127.0.0.1' && HOST !== 'localhost' && !TOKEN) {
+  console.error('Refusing to bind to ' + HOST + ' without BBOT_TOKEN set. See README.md.');
+  process.exit(1);
+}
 const csv = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
 const safe = s => /^[A-Za-z0-9._:\/-]+$/.test(s);
 let current = null;
@@ -38,6 +46,9 @@ http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  if (TOKEN && req.url !== '/' && req.headers['x-bbot-token'] !== TOKEN) {
+    res.writeHead(401); return res.end('missing or wrong token');
+  }
   if (req.method === 'GET' && req.url === '/') {
     res.writeHead(200, {'Content-Type': 'text/html'}); return res.end(page);
   }

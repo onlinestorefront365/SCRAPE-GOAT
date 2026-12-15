@@ -2,45 +2,8 @@ plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 android {
     namespace 'com.joe.bbotgui'
     compileSdk 34
-    defaultConfig { applicationId 'com.joe.bbotgui'; minSdk 26; targetSdk 28; versionCode Integer.parseInt(System.getenv('BUILD_NUMBER') ?: '2'); versionName '1.2' }
+    defaultConfig { applicationId 'com.joe.bbotgui'; minSdk 26; targetSdk 34; versionCode Integer.parseInt(System.getenv('BUILD_NUMBER') ?: '2'); versionName '1.2' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = '17' }
-    packaging { jniLibs { useLegacyPackaging = true }; resources { } }
-    androidResources { noCompress += ['dat'] }
 }
 dependencies { implementation 'androidx.core:core-ktx:1.13.1' }
-
-// Bundle proot as a native library: Android blocks executing downloaded
-// binaries from app storage (W^X), but native libs are executable.
-tasks.register('fetchProot') {
-    def out = layout.projectDirectory.file('src/main/jniLibs/arm64-v8a/libproot.so').asFile
-    outputs.file(out)
-    doLast {
-        out.parentFile.mkdirs()
-        new URL('https://github.com/selkies-project/proot-next/releases/latest/download/proot-aarch64')
-            .withInputStream { i -> out.withOutputStream { o -> o << i } }
-    }
-}
-preBuild.dependsOn('fetchProot')
-
-// Bundle Debian Bookworm ARM64 rootfs in the APK: no separate download on
-// the phone. Pinned SHA-256; build fails if the artifact changes.
-tasks.register('fetchRootfs') {
-    def out = layout.projectDirectory.file('src/main/assets/rootfs.dat').asFile
-    def expected = '7f1aa0b5c351d0542b2066749ed47608e5873bcdd1fd14f4df6f0a05cac02f8e'
-    outputs.file(out)
-    doLast {
-        out.parentFile.mkdirs()
-        if (!out.exists()) {
-            new URL('https://github.com/debuerreotype/docker-debian-artifacts/raw/refs/heads/dist-arm64v8/bookworm/slim/oci/blobs/rootfs.tar.gz')
-                .withInputStream { i -> out.withOutputStream { o -> o << i } }
-        }
-        if (out.length() > 50_000_000) { println "Preloaded rootfs bundled: ${out.length()} bytes"; return }
-        def digest = java.security.MessageDigest.getInstance('SHA-256')
-        out.withInputStream { i -> byte[] buf = new byte[8192]; int n; while ((n = i.read(buf)) > 0) digest.update(buf, 0, n) }
-        def actual = digest.digest().encodeHex().toString()
-        if (actual != expected) throw new GradleException("rootfs.tar.gz SHA-256 mismatch: $actual")
-        println "rootfs.tar.gz verified: $actual"
-    }
-}
-preBuild.dependsOn('fetchRootfs')

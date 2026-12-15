@@ -3,34 +3,10 @@ on: [push, workflow_dispatch]
 permissions:
   contents: write
 jobs:
-  # Runs on GitHub's native ARM64 runner so apt/pip execute without emulation.
-  rootfs:
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build preloaded Debian rootfs (Python, Node, BBOT)
-        run: |
-          set -e
-          sudo apt-get update && sudo apt-get install -y debootstrap
-          sudo debootstrap --arch=arm64 --variant=minbase bookworm rootfs http://deb.debian.org/debian
-          echo "nameserver 8.8.8.8" | sudo tee rootfs/etc/resolv.conf
-          sudo mount --bind /proc rootfs/proc
-          sudo chroot rootfs /bin/bash -c "apt-get update && apt-get install -y --no-install-recommends python3 python3-pip python3-venv nodejs curl ca-certificates git && python3 -m venv /opt/bbot-venv && /opt/bbot-venv/bin/pip install --upgrade pip && /opt/bbot-venv/bin/pip install bbot && /opt/bbot-venv/bin/bbot --version && node --version && apt-get clean && rm -rf /var/lib/apt/lists/* /root/.cache"
-          sudo umount rootfs/proc
-          # Android apps can't create hard links or device nodes: copy links, skip /dev contents.
-          sudo tar --hard-dereference --exclude='./dev/*' -czf rootfs.tar.gz -C rootfs .
-          # .dat, not .gz: Android's build tools rewrite *.gz assets and rename them.
-          mv rootfs.tar.gz rootfs.dat
-          ls -l rootfs.dat
-      - uses: actions/upload-artifact@v4
-        with: { name: rootfs, path: rootfs.dat, compression-level: 0 }
   build:
-    needs: rootfs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: rootfs, path: app/src/main/assets }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
@@ -50,6 +26,7 @@ jobs:
           name: BBOT Android build ${{ github.run_number }}
           body: |
             Automatically built from commit ${{ github.sha }}.
-            Download app-debug.apk below.
+            Download app-debug.apk below. BBOT runs on a separate machine you
+            control — see server/README.md for how to set that up.
           files: app/build/outputs/apk/debug/app-debug.apk
           make_latest: true
