@@ -6,7 +6,7 @@ android {
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = '17' }
     packaging { jniLibs { useLegacyPackaging = true }; resources { } }
-    androidResources { noCompress += ['tar.gz'] }
+    androidResources { noCompress += ['dat'] }
 }
 dependencies { implementation 'androidx.core:core-ktx:1.13.1' }
 
@@ -26,7 +26,7 @@ preBuild.dependsOn('fetchProot')
 // Bundle Debian Bookworm ARM64 rootfs in the APK: no separate download on
 // the phone. Pinned SHA-256; build fails if the artifact changes.
 tasks.register('fetchRootfs') {
-    def out = layout.projectDirectory.file('src/main/assets/rootfs.tar.gz').asFile
+    def out = layout.projectDirectory.file('src/main/assets/rootfs.dat').asFile
     def expected = '7f1aa0b5c351d0542b2066749ed47608e5873bcdd1fd14f4df6f0a05cac02f8e'
     outputs.file(out)
     doLast {

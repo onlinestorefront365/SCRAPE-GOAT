@@ -67,7 +67,7 @@ class TerminalActivity : Activity() {
         val rootfsTar = File(home, "rootfs.tar.gz")
         if (!File(home, "rootfs/bin/bash").exists() && !rootfsTar.exists()) {
             try {
-                assets.open("rootfs.tar.gz").use { i -> rootfsTar.outputStream().use { o -> i.copyTo(o) } }
+                assets.open("rootfs.dat").use { i -> rootfsTar.outputStream().use { o -> i.copyTo(o) } }
             } catch (e: Exception) {
                 rootfsTar.delete()
                 rootfsError = "Could not unpack bundled Debian from the APK: ${e.javaClass.simpleName}: ${e.message}"
