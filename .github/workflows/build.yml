@@ -18,9 +18,11 @@ jobs:
           sudo chroot rootfs /bin/bash -c "apt-get update && apt-get install -y --no-install-recommends python3 python3-pip python3-venv nodejs curl ca-certificates git && python3 -m venv /opt/bbot-venv && /opt/bbot-venv/bin/pip install --upgrade pip && /opt/bbot-venv/bin/pip install bbot && /opt/bbot-venv/bin/bbot --version && node --version && apt-get clean && rm -rf /var/lib/apt/lists/* /root/.cache"
           sudo umount rootfs/proc
           sudo tar -czf rootfs.tar.gz -C rootfs .
-          ls -l rootfs.tar.gz
+          # .dat, not .gz: Android's build tools rewrite *.gz assets and rename them.
+          mv rootfs.tar.gz rootfs.dat
+          ls -l rootfs.dat
       - uses: actions/upload-artifact@v4
-        with: { name: rootfs, path: rootfs.tar.gz, compression-level: 0 }
+        with: { name: rootfs, path: rootfs.dat, compression-level: 0 }
   build:
     needs: rootfs
     runs-on: ubuntu-latest
