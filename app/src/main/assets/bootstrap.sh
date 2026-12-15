@@ -7,7 +7,9 @@ mkdir -p bin rootfs
 # Wrappers first, so Start BBOT server always exists and can report status.
 cat > bin/debian << 'WRAP'
 #!/system/bin/sh
-exec "${PROOT:-$HOME/bin/proot}" -0 -r "$HOME/rootfs" -b /dev -b /proc -b /sys -b "$HOME:/root/host" -w /root /bin/bash -lc "export PATH=/opt/bbot-venv/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; $*"
+mkdir -p "$HOME/tmp"
+export PROOT_TMP_DIR="$HOME/tmp" PROOT_NO_SECCOMP=1
+exec "${PROOT:-$HOME/bin/proot}" -0 --link2symlink -r "$HOME/rootfs" -b /dev -b /proc -b /sys -b "$HOME:/root/host" -w /root /bin/bash -lc "export PATH=/opt/bbot-venv/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; $*"
 WRAP
 cat > bin/bbot << 'WRAP'
 #!/system/bin/sh
@@ -20,6 +22,9 @@ if [ ! -e "$HOME/rootfs/usr/bin/node" ] && [ ! -e "$HOME/rootfs/bin/node" ]; the
   exit 1
 fi
 echo "BBOT server starting (first start can take about 30 seconds)..."
+echo "Step 1/3: entering Debian..."
+"$HOME/bin/debian" "echo Step 2/3: Debian works; node --version; python3 --version" || { echo "FAILED at step 1: Debian (proot) would not start. Exit code $?."; exit 1; }
+echo "Step 3/3: starting BBOT server..."
 exec "$HOME/bin/debian" "cd /root/host && node server.js"
 WRAP
 chmod +x bin/debian bin/bbot bin/bbot-server
