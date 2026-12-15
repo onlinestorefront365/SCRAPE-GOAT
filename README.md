@@ -10,7 +10,7 @@ Crawl **your own** website, then either:
 > licensed** for surveillance, monitoring, profiling, or data harvesting.
 > See [DISCLAIMER.md](DISCLAIMER.md).
 
-**License:** none granted. See [LICENSE](LICENSE). Any license is by separate written agreement, at the owner's sole discretion and price.
+**License:** none granted. See [LICENSE](LICENSE). Any license is by separate written agreement, at the owner's sole discretion.
 
 **Status:** ongoing project. Its direction is currently unknown and may change at any time, including its scope, terms and name.
 
