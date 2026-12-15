@@ -5,6 +5,9 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.*
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
@@ -18,6 +21,8 @@ import kotlin.concurrent.thread
 class TerminalActivity : Activity() {
     private lateinit var output: TextView
     private lateinit var input: EditText
+    private lateinit var status: TextView
+    private lateinit var progress: ProgressBar
     private var writer: OutputStreamWriter? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,6 +33,10 @@ class TerminalActivity : Activity() {
         val startServer = Button(this).apply { text = "Start BBOT server" }
         bar.addView(install); bar.addView(startServer)
         root.addView(bar)
+        status = TextView(this).apply { text = "Status: ready"; setTextColor(Color.WHITE); setPadding(16,8,16,8) }
+        root.addView(status)
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = 0 }
+        root.addView(progress)
         val scroll = ScrollView(this)
         output = TextView(this).apply { setTextColor(Color.GREEN); textSize = 13f; setPadding(16,16,16,16) }
         scroll.addView(output)
@@ -60,10 +69,26 @@ class TerminalActivity : Activity() {
         writer = OutputStreamWriter(proc.outputStream)
         thread {
             BufferedReader(InputStreamReader(proc.inputStream)).forEachLine { line ->
-                runOnUiThread { output.append(line + "\n") }
+                runOnUiThread {
+                    output.append(line + "\n")
+                    if (line.startsWith("STATUS:")) {
+                        val parts = line.removePrefix("STATUS:").trim().split(" ", limit = 2)
+                        parts[0].toIntOrNull()?.let { progress.progress = it }
+                        if (parts.size > 1) { status.text = "Status: " + parts[1]; notifyStatus(parts[1]) }
+                    }
+                }
             }
         }
         send("echo BBOT terminal. Tap Install environment once, then Start BBOT server.")
+    }
+
+    private fun notifyStatus(text: String) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(NotificationChannel("bbot", "BBOT", NotificationManager.IMPORTANCE_LOW))
+        val n = android.app.Notification.Builder(this, "bbot")
+            .setContentTitle("BBOT GUI").setContentText(text)
+            .setSmallIcon(android.R.drawable.stat_sys_download).build()
+        nm.notify(1, n)
     }
 
     private fun send(cmd: String) {
