@@ -12,7 +12,6 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
-import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
 import java.net.URL
@@ -87,7 +86,7 @@ class MainActivity : Activity() {
             try {
                 val dest = File(cacheDir, "bbot-update.apk")
                 URL(url).openStream().use { i -> dest.outputStream().use { o -> i.copyTo(o) } }
-                val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", dest)
+                val uri = Uri.parse("content://$packageName.fileprovider/bbot-update.apk")
                 runOnUiThread {
                     startActivity(Intent(Intent.ACTION_VIEW).apply {
                         setDataAndType(uri, "application/vnd.android.package-archive")
