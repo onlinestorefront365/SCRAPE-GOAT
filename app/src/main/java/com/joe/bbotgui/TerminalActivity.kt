@@ -59,7 +59,7 @@ class TerminalActivity : Activity() {
         // Extract bootstrap script + server files from assets on first launch.
         for (name in listOf("bootstrap.sh", "server.js", "index.html")) {
             val dest = File(home, name)
-            if (!dest.exists()) assets.open(name).use { i -> dest.outputStream().use { o -> i.copyTo(o) } }
+            assets.open(name).use { i -> dest.outputStream().use { o -> i.copyTo(o) } }
         }
         val pb = ProcessBuilder("/system/bin/sh")
             .directory(home).redirectErrorStream(true)
