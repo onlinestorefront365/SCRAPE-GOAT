@@ -8,7 +8,7 @@ Crawl **your own** website, then either:
 > **Disclaimer:** only for websites and files you own or have written
 > permission to crawl. This is **not** a surveillance tool and is **not
 > licensed** for surveillance, monitoring, profiling, or data harvesting.
-> See [DISCLAIMER.md](DISCLAIMER.md) and [LICENSE](LICENSE).
+> See [DISCLAIMER.md](DISCLAIMER.md).
 
 Requires Node.js 18+. No dependencies.
 

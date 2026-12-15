@@ -8,6 +8,6 @@ This tool is for crawling YOUR OWN websites and YOUR OWN files only.
    and it is NOT licensed for any such use.
  - You are solely responsible for complying with all laws, site terms and
    privacy rules that apply to you.
-See DISCLAIMER.md and LICENSE.
+See DISCLAIMER.md.
 =============================================================================
 `;

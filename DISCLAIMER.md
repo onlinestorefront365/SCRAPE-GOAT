@@ -6,8 +6,8 @@ or on which you hold the owner's explicit written permission to crawl.**
 - **Not a surveillance tool.** It must not be used to monitor, track, profile,
   stalk, identify, or build dossiers on people or organizations, or to collect
   personal data about anyone.
-- **Not licensed for that purpose.** Any such use is outside the license
-  (see [LICENSE](LICENSE)) and is done without the authors' permission.
+- **Not licensed for that purpose.** No license is granted for any such use;
+  it is done without the author's permission.
 - **No scraping of third-party sites** you do not control, including to
   bypass access controls, paywalls, logins, `robots.txt`, or rate limits.
 - You are solely responsible for compliance with all applicable laws
