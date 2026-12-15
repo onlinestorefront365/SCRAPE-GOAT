@@ -61,6 +61,15 @@ class TerminalActivity : Activity() {
             val dest = File(home, name)
             assets.open(name).use { i -> dest.outputStream().use { o -> i.copyTo(o) } }
         }
+        // Bundled Debian rootfs: extract once, only until it is unpacked.
+        val rootfsTar = File(home, "rootfs.tar.gz")
+        if (!File(home, "rootfs/bin/bash").exists() && !rootfsTar.exists()) {
+            try {
+                assets.open("rootfs.tar.gz").use { i -> rootfsTar.outputStream().use { o -> i.copyTo(o) } }
+            } catch (e: Exception) {
+                rootfsTar.delete()
+            }
+        }
         val pb = ProcessBuilder("/system/bin/sh")
             .directory(home).redirectErrorStream(true)
         pb.environment()["HOME"] = home.absolutePath
