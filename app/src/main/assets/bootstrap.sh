@@ -9,7 +9,7 @@ cat > bin/debian << 'WRAP'
 #!/system/bin/sh
 mkdir -p "$HOME/tmp"
 export PROOT_TMP_DIR="$HOME/tmp" PROOT_NO_SECCOMP=1
-exec "${PROOT:-$HOME/bin/proot}" -0 --link2symlink -r "$HOME/rootfs" -b /dev -b /proc -b /sys -b "$HOME:/root/host" -w /root /bin/bash -lc "export PATH=/opt/bbot-venv/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; $*"
+exec "${PROOT:-$HOME/bin/proot}" -0 -r "$HOME/rootfs" -b /dev -b /proc -b /sys -b "$HOME:/root/host" -w /root /bin/bash -lc "export PATH=/opt/bbot-venv/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; $*"
 WRAP
 cat > bin/bbot << 'WRAP'
 #!/system/bin/sh
