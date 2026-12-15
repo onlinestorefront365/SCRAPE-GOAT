@@ -1,18 +1,44 @@
-# BBOT GUI (native Android)
+# Own-Site Scraper
 
-Kotlin app, full-screen, GUI bundled in `app/src/main/assets/index.html`.
-Scans run on the Node/BBOT server: Termux on the same phone
-(`server/install-bbot-android.sh`, then `node server.js`), or a computer
-running `server/server.js` (set `HOST=0.0.0.0` there only on a trusted
-network, and put the computer's address in the app's Server field).
+Crawl **your own** website, then either:
 
-## Build the APK on GitHub (no computer needed)
+- **search its text** Google-style (BM25 ranking, `"exact phrases"`, `-exclusions`, highlighted snippets), or
+- **list its files by type** (`pdf`, `docx`, `zip`, …).
 
-1. Create a repo (private is fine).
-2. Upload everything in this folder to the repo root — including the
-   `.github` folder. `settings.gradle` and `.github/workflows/build.yml`
-   must sit at the root, not inside a subfolder.
-3. Open the repo's **Actions** tab. "Build APK" runs on upload, or tap
-   **Run workflow**.
-4. Open the finished run, download the **bbot-gui-apk** artifact, unzip it,
-   tap `app-debug.apk`, allow install from your browser/files app, install.
+> **Disclaimer:** only for websites and files you own or have written
+> permission to crawl. This is **not** a surveillance tool and is **not
+> licensed** for surveillance, monitoring, profiling, or data harvesting.
+> See [DISCLAIMER.md](DISCLAIMER.md) and [LICENSE](LICENSE).
+
+Requires Node.js 18+. No dependencies.
+
+## Command line
+
+```sh
+node src/cli.js crawl https://your-site.example --i-own-this
+node src/cli.js search 'pricing "free trial" -legacy'
+node src/cli.js files pdf,docx
+```
+
+Options for `crawl`: `--max-pages 200`, `--depth 5`, `--delay 500` (ms), `--out data/crawl.json`.
+Without `--i-own-this` you are asked to confirm interactively; non-interactive runs abort.
+
+## Web UI
+
+```sh
+node src/cli.js serve --port 8080   # http://127.0.0.1:8080 (localhost only)
+```
+
+## Behavior / limits
+
+- Stays on the starting host; never follows links off-site.
+- Obeys `robots.txt` (incl. `Crawl-delay`), rate-limits, honest User-Agent.
+- Files are listed (URL, type, size via `HEAD`), never downloaded.
+- Plain HTML only — no JavaScript rendering, no login/session handling.
+- Index is in memory and saved to `data/crawl.json`.
+
+## Test
+
+```sh
+npm test
+```
