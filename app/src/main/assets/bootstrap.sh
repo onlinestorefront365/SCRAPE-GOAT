@@ -5,11 +5,34 @@ trap '[ -n "$HB" ] && kill $HB 2>/dev/null; echo "STATUS: 0 Install FAILED at li
 cd "$HOME"
 mkdir -p bin rootfs
 # Wrappers first, so Start BBOT server always exists and can report status.
+rm -f "$HOME/proot.cfg"
 cat > bin/debian << 'WRAP'
 #!/system/bin/sh
 mkdir -p "$HOME/tmp"
-export PROOT_TMP_DIR="$HOME/tmp" PROOT_NO_SECCOMP=1
-exec "${PROOT:-$HOME/bin/proot}" -0 -r "$HOME/rootfs" -b /dev -b /proc -b /sys -b "$HOME:/root/host" -w /root /bin/bash -lc "export PATH=/opt/bbot-venv/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; $*"
+export PROOT_TMP_DIR="$HOME/tmp"
+PR_NOSECCOMP=1; PR_ROOT="-0"; PR_BINDS="-b /dev -b /proc -b /sys -b $HOME:/root/host"
+[ -f "$HOME/proot.cfg" ] && . "$HOME/proot.cfg"
+[ "$PR_NOSECCOMP" = 1 ] && export PROOT_NO_SECCOMP=1
+exec "${PROOT:-$HOME/bin/proot}" $PR_ROOT -r "$HOME/rootfs" $PR_BINDS -w /root /bin/bash -lc "export PATH=/opt/bbot-venv/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin; $*"
+WRAP
+cat > bin/proot-probe << 'WRAP'
+#!/system/bin/sh
+# Tries proot setting combinations on this phone; saves the first that works.
+P="${PROOT:-$HOME/bin/proot}"
+export PROOT_TMP_DIR="$HOME/tmp"; mkdir -p "$PROOT_TMP_DIR"
+echo "Phone: Android $(getprop ro.build.version.release) (sdk $(getprop ro.build.version.sdk)), kernel $(uname -r), $(uname -m)"
+for NS in 1 0; do for R in "-0" ""; do for B in full min; do
+  if [ "$B" = full ]; then BINDS="-b /dev -b /proc -b /sys -b $HOME:/root/host"; else BINDS="-b /dev -b /proc -b $HOME:/root/host"; fi
+  if [ "$NS" = 1 ]; then OUT=$(PROOT_NO_SECCOMP=1 "$P" $R -r "$HOME/rootfs" $BINDS -w / /bin/true 2>&1); RC=$?
+  else OUT=$("$P" $R -r "$HOME/rootfs" $BINDS -w / /bin/true 2>&1); RC=$?; fi
+  echo "try noseccomp=$NS root='$R' binds=$B -> exit $RC $(echo "$OUT" | head -c 100)"
+  if [ "$RC" = 0 ]; then
+    printf 'PR_NOSECCOMP=%s\nPR_ROOT="%s"\nPR_BINDS="%s"\n' "$NS" "$R" "$BINDS" > "$HOME/proot.cfg"
+    echo "WORKS: saved these settings."; exit 0
+  fi
+done; done; done
+echo "NONE of the proot settings work on this phone."
+exit 1
 WRAP
 cat > bin/bbot << 'WRAP'
 #!/system/bin/sh
@@ -22,12 +45,16 @@ if [ ! -e "$HOME/rootfs/usr/bin/node" ] && [ ! -e "$HOME/rootfs/bin/node" ]; the
   exit 1
 fi
 echo "BBOT server starting (first start can take about 30 seconds)..."
-echo "Step 1/3: entering Debian..."
-"$HOME/bin/debian" "echo Step 2/3: Debian works; node --version; python3 --version" || { echo "FAILED at step 1: Debian (proot) would not start. Exit code $?."; exit 1; }
+if [ ! -f "$HOME/proot.cfg" ]; then
+  echo "Step 1/3: finding proot settings that work on this phone..."
+  sh "$HOME/bin/proot-probe" || { echo "FAILED at step 1. Screenshot this screen and send it."; exit 1; }
+fi
+echo "Step 2/3: entering Debian..."
+"$HOME/bin/debian" "echo Debian works; node --version; python3 --version" || { echo "FAILED at step 2: exit code $?. Screenshot this screen and send it."; exit 1; }
 echo "Step 3/3: starting BBOT server..."
 exec "$HOME/bin/debian" "cd /root/host && node server.js"
 WRAP
-chmod +x bin/debian bin/bbot bin/bbot-server
+chmod +x bin/debian bin/bbot bin/bbot-server bin/proot-probe
 
 if ! "${PROOT:-bin/proot}" --version >/dev/null 2>&1; then
   echo "STATUS: 5 Downloading proot (small)..."
