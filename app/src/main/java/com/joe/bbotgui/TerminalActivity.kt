@@ -64,6 +64,7 @@ class TerminalActivity : Activity() {
         val pb = ProcessBuilder("/system/bin/sh")
             .directory(home).redirectErrorStream(true)
         pb.environment()["HOME"] = home.absolutePath
+        pb.environment()["PROOT"] = applicationInfo.nativeLibraryDir + "/libproot.so"
         pb.environment()["PATH"] = home.absolutePath + "/bin:/system/bin:/system/xbin"
         val proc = pb.start()
         writer = OutputStreamWriter(proc.outputStream)
