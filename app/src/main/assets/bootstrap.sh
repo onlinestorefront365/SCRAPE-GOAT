@@ -1,6 +1,7 @@
 #!/system/bin/sh
 # First-run installer: proot + Debian + Python/Node/BBOT inside this app.
 set -e
+trap 'echo "STATUS: 0 Install FAILED at line $LINENO. Screenshot the last lines and send them."' ERR 2>/dev/null || true
 cd "$HOME"
 mkdir -p bin rootfs
 # Wrappers first, so Start BBOT server always exists and can report status.
@@ -29,39 +30,24 @@ if ! "${PROOT:-bin/proot}" --version >/dev/null 2>&1; then
   chmod +x bin/proot
   "${PROOT:-bin/proot}" --version
 fi
-# Rebuild an incomplete rootfs. Android storage can reject the two hard links
-# Debian's archive uses for /usr/bin/perl and /usr/bin/gunzip.
-if [ ! -x rootfs/bin/bash ] || [ ! -x rootfs/usr/bin/apt-get ] ||
-   [ ! -x rootfs/usr/bin/perl ] || [ ! -x rootfs/usr/bin/gunzip ]; then
-  echo "STATUS: 15 Downloading Debian (about 30 MB, a few minutes)..."
-  rm -rf rootfs; mkdir -p rootfs
-  curl -fL -o rootfs.tar.gz "https://github.com/debuerreotype/docker-debian-artifacts/raw/refs/heads/dist-arm64v8/bookworm/slim/oci/blobs/rootfs.tar.gz"
-  echo "STATUS: 35 Unpacking Debian..."
-  EXTRACT_LOG="$HOME/debian-extract.log"
-  if ! tar -xzf rootfs.tar.gz -C rootfs >"$EXTRACT_LOG" 2>&1; then
-    # Recover only when the archive failed on these exact hard links and
-    # their source files were successfully extracted. Do not mask other errors.
-    if [ "$(grep -c "can't link" "$EXTRACT_LOG" 2>/dev/null || true)" = "2" ] &&
-       grep -F "perl5.36.0" "$EXTRACT_LOG" >/dev/null 2>&1 &&
-       grep -F "uncompress" "$EXTRACT_LOG" >/dev/null 2>&1 &&
-       [ -f rootfs/usr/bin/perl5.36.0 ] &&
-       [ -f rootfs/usr/bin/uncompress ]; then
-      echo "STATUS: 40 Repairing Debian links for Android..."
-      cp rootfs/usr/bin/perl5.36.0 rootfs/usr/bin/perl
-      cp rootfs/usr/bin/uncompress rootfs/usr/bin/gunzip
-      chmod 755 rootfs/usr/bin/perl rootfs/usr/bin/gunzip
-    else
-      cat "$EXTRACT_LOG"
-      echo "ERROR: Debian extraction failed. See debian-extract.log."
+if [ ! -x rootfs/bin/bash ]; then
+  if [ ! -f rootfs.tar.gz ]; then
+    echo "STATUS: 0 Bundled Debian rootfs missing from APK. Reinstall the app."
+    exit 1
+  fi
+  echo "STATUS: 15 Verifying bundled Debian..."
+  EXPECTED=7f1aa0b5c351d0542b2066749ed47608e5873bcdd1fd14f4df6f0a05cac02f8e
+  if command -v sha256sum >/dev/null 2>&1; then
+    ACTUAL=$(sha256sum rootfs.tar.gz | cut -d' ' -f1)
+    if [ "$ACTUAL" != "$EXPECTED" ]; then
+      echo "STATUS: 0 Debian checksum mismatch. Reinstall the app."
       exit 1
     fi
   fi
+  echo "STATUS: 35 Unpacking Debian (bundled, no download)..."
+  rm -rf rootfs; mkdir -p rootfs
+  tar -xzf rootfs.tar.gz -C rootfs
   rm -f rootfs.tar.gz
-fi
-if [ ! -x rootfs/bin/bash ] || [ ! -x rootfs/usr/bin/apt-get ] ||
-   [ ! -x rootfs/usr/bin/perl ] || [ ! -x rootfs/usr/bin/gunzip ]; then
-  echo "ERROR: Debian root filesystem is incomplete after extraction."
-  exit 1
 fi
 echo "nameserver 8.8.8.8" > rootfs/etc/resolv.conf
 echo "STATUS: 50 Installing Python, Node and BBOT (longest part, keep app open)..."
