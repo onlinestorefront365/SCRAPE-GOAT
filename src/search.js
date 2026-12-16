@@ -33,9 +33,9 @@ function snippet(text, terms, n = 200) {
   for (const t of terms) { const i = lower.indexOf(t); if (i >= 0 && (at < 0 || i < at)) at = i; }
   const s = Math.max(0, (at < 0 ? 0 : at) - 60);
   let out = text.slice(s, s + n);
-  const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  out = esc(out);
-  for (const t of new Set(terms)) out = out.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '<mark>$1</mark>');
+  // mark with control chars first, then escape, so a term like "amp" can't corrupt "&amp;"
+  for (const t of new Set(terms)) out = out.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '\u0001$1\u0002');
+  out = out.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>');
   return (s > 0 ? '…' : '') + out + (s + n < text.length ? '…' : '');
 }
 

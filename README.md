@@ -14,9 +14,25 @@ Crawl **your own** website, then either:
 
 **Status:** ongoing project. Its direction is currently unknown and may change at any time, including its scope, terms and name.
 
-Requires Node.js 18+. No dependencies.
+Two ways to run it, same features and same UI (`public/index.html`):
 
-## Command line
+- **Android app** (standalone — crawler and search run on the phone, no server)
+- **Node command line / local web UI** (Node.js 18+, no dependencies)
+
+## Android app
+
+Build it on GitHub, no computer needed: push to the repo and open the
+**Actions** tab. "Build APK" runs the tests and builds the app. Download the
+`scrape-goat-apk` artifact, unzip it, tap `app-debug.apk` and allow the install.
+Builds from `main` are also published as a GitHub Release (`scrape-goat.apk`),
+and the app offers to update itself from the latest release.
+
+Local build (JDK 17, Android SDK): `gradle testDebugUnitTest assembleDebug`.
+
+CI signs every build with the committed `app/debug.keystore`, so new builds can
+install over old ones. It is a debug key and protects nothing.
+
+## Command line (Node)
 
 ```sh
 # optional: install the `scrape-goat` command from this folder
@@ -42,10 +58,11 @@ node src/cli.js serve --port 8080   # http://127.0.0.1:8080 (localhost only)
 - Obeys `robots.txt` (incl. `Crawl-delay`), rate-limits, honest User-Agent.
 - Files are listed (URL, type, size via `HEAD`), never downloaded.
 - Plain HTML only — no JavaScript rendering, no login/session handling.
-- Index is in memory and saved to `data/crawl.json`.
+- Index is in memory and saved to `data/crawl.json` (Node) or the app's private storage (Android).
 
-## Test
+## Tests
 
 ```sh
-npm test
+npm test                       # Node
+gradle testDebugUnitTest       # Android (Kotlin port)
 ```

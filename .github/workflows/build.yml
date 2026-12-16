@@ -1,0 +1,52 @@
+name: Build APK
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  node-test:
+    name: Node tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm test
+
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to publish the release on main
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Unit tests
+        run: gradle testDebugUnitTest --no-daemon
+      - name: Build debug APK
+        env: { BUILD_NUMBER: '${{ github.run_number }}' }
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scrape-goat-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Rename APK for the release
+        if: github.ref == 'refs/heads/main'
+        run: cp app/build/outputs/apk/debug/app-debug.apk scrape-goat.apk
+      - name: Publish APK as the latest GitHub Release (main only)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Scrape-Goat build ${{ github.run_number }}
+          body: |
+            Automatically built from commit ${{ github.sha }}.
+            Download scrape-goat.apk below and install it. For your own
+            websites and files only. See DISCLAIMER.md.
+          files: scrape-goat.apk
+          make_latest: true

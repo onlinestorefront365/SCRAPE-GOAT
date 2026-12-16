@@ -1,0 +1,35 @@
+plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
+android {
+    namespace 'app.scrapegoat'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.scrapegoat'
+        minSdk 26
+        targetSdk 34
+        // CI sets BUILD_NUMBER; the in-app updater compares it with the release tag "build-N".
+        versionCode Integer.parseInt(System.getenv('BUILD_NUMBER') ?: '1')
+        versionName '1.0'
+    }
+    // A fixed, committed debug key so every CI build is signed the same way.
+    // Without it each GitHub runner makes a new key and Android refuses to
+    // install a new build over the old one. It protects nothing: it is a
+    // debug key, not a release key.
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    sourceSets {
+        // One UI for both apps: the Node web UI and this app share public/index.html.
+        main { assets.srcDirs = ['../public'] }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
+}
+dependencies {
+    implementation 'androidx.core:core-ktx:1.13.1'
+    testImplementation 'junit:junit:4.13.2'
+}

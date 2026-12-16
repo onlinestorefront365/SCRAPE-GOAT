@@ -36,17 +36,24 @@ You are responsible for complying with applicable law. See DISCLAIMER.md.</div>
 </fieldset>
 <script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// In the Android app, window.Android answers in-process; in a browser, talk to the Node server.
+async function api(method,url,body){
+  if(window.Android){
+    const r=JSON.parse(Android.request(method,url,body?JSON.stringify(body):''));
+    return {ok:r.status<400,json:async()=>r.body};
+  }
+  return fetch(url,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+}
 const mode=()=>document.querySelector('input[name=m]:checked').value;
 $('own').onchange=()=>$('go').disabled=!$('own').checked;
 document.querySelectorAll('input[name=m]').forEach(r=>r.onchange=()=>{
   $('q').placeholder=mode()==='files'?'pdf, docx, zip  (blank = all files)':'budget "annual report" -draft';
   $('hint').style.display=mode()==='files'?'none':'';});
 $('go').onclick=async()=>{
-  const r=await fetch('/api/crawl',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({url:$('url').value,maxPages:+$('max').value,confirm:$('own').checked})});
+  const r=await api('POST','/api/crawl',{url:$('url').value,maxPages:+$('max').value,confirm:$('own').checked});
   const j=await r.json(); if(!r.ok) return $('state').textContent=j.error; poll();};
 async function poll(){
-  const s=await (await fetch('/api/status')).json();
+  const s=await (await api('GET','/api/status')).json();
   $('log').hidden=!s.job; if(s.job) $('log').textContent=s.job.log.join('\n');
   $('go').disabled=s.job?.running||!$('own').checked;
   $('state').textContent=s.job?.running?'Crawling…':s.job?.error?('Error: '+s.job.error):s.site?`Indexed ${s.site.pages} pages, ${s.site.files} files from ${s.site.startUrl}`:'';
@@ -54,10 +61,10 @@ async function poll(){
 $('find').onclick=async()=>{
   const q=encodeURIComponent($('q').value);
   if(mode()==='text'){
-    const h=await (await fetch('/api/search?q='+q)).json();
+    const h=await (await api('GET','/api/search?q='+q)).json();
     $('res').innerHTML=h.length?h.map(x=>`<div class="hit"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a><div class="url">${esc(x.url)}</div><div>${x.snippet}</div></div>`).join(''):'<p>No results.</p>';
   }else{
-    const f=await (await fetch('/api/files?types='+q)).json();
+    const f=await (await api('GET','/api/files?types='+q)).json();
     $('res').innerHTML=f.length?f.map(x=>`<div class="hit"><b>.${esc(x.ext)}</b> ${x.size?(x.size/1024).toFixed(1)+' KB':''}<div class="url"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a></div></div>`).join(''):'<p>No matching files.</p>';
   }};
 $('q').onkeydown=e=>{if(e.key==='Enter')$('find').click()};

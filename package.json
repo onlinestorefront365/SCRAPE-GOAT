@@ -2,7 +2,7 @@
   "name": "scrape-goat",
   "version": "1.0.0",
   "private": true,
-  "description": "Crawl your OWN website, then search its text (Google-style) or list its files by type. Not a surveillance tool.",
+  "description": "Scrape-Goat (Node CLI + Android app): crawl your OWN website, then search its text (Google-style) or list its files by type. Not a surveillance tool.",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
