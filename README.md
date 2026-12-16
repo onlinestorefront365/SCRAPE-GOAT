@@ -1,6 +1,6 @@
 # Scrape-Goat
 
-Crawl **your own** website, then either:
+Crawl a website, then either:
 
 - **search its text** Google-style (BM25 ranking, `"exact phrases"`, `-exclusions`, highlighted snippets), or
 - **list its files by type** (`pdf`, `docx`, `zip`, …).
